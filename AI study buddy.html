@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Study Buddy - Learning Assistant</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ffa36c 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        /* Chat Area */
+        .chat-container {
+            height: 400px;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        /* Messages */
+        .message {
+            margin: 15px 0;
+            padding: 15px;
+            border-radius: 15px;
+            max-width: 80%;
+            animation: fadeIn 0.3s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .user-message {
+            background: #4a6bff;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+        
+        .ai-message {
+            background: #f1f3f5;
+            color: #333;
+            margin-right: auto;
+        }
+        
+        .message strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 10px;
+            color: #666;
+            display: none;
+        }
+        
+        /* Error */
+        .error {
+            background: #ffeaea;
+            color: #d32f2f;
+            padding: 10px;
+            margin: 10px;
+            border-radius: 10px;
+            display: none;
+            text-align: center;
+        }
+        
+        /* Input Area */
+        .input-area {
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        
+        #questionInput {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1rem;
+        }
+        
+        #questionInput:focus {
+            outline: none;
+            border-color: #4a6bff;
+        }
+        
+        #askButton {
+            background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        #askButton:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        /* Quick Tools */
+        .quick-tools {
+            padding: 20px;
+            background: #f8f9fa;
+        }
+        
+        .quick-tools h3 {
+            margin-bottom: 15px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .tools-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .tool-btn {
+            background: white;
+            border: 2px solid #4a6bff;
+            color: #4a6bff;
+            padding: 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s;
+        }
+        
+        .tool-btn:hover {
+            background: #4a6bff;
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        /* Responsive */
+        @media (max-width: 600px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .message {
+                max-width: 90%;
+            }
+        }
+        
+        /* Scrollbar */
+        .chat-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .chat-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        .chat-container::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>
+                <i class="fas fa-robot"></i>
+                AI Study Buddy
+                <i class="fas fa-graduation-cap"></i>
+            </h1>
+            <p>Your personal AI assistant for effective learning</p>
+        </div>
+
+        <!-- Chat -->
+        <div class="chat-container" id="chatContainer">
+            <!-- Messages appear here -->
+        </div>
+
+        <!-- Loading -->
+        <div class="loading" id="loading">
+            <i class="fas fa-spinner fa-spin"></i> AI is thinking...
+        </div>
+
+        <!-- Error -->
+        <div class="error" id="error"></div>
+
+        <!-- Input -->
+        <div class="input-area">
+            <input type="text" 
+                   id="questionInput" 
+                   placeholder="Ask a study question..."
+                   onkeypress="if(event.key=='Enter') askQuestion()">
+            <button id="askButton" onclick="askQuestion()">
+                <i class="fas fa-paper-plane"></i> Send
+            </button>
+        </div>
+
+        <!-- Quick Tools -->
+        <div class="quick-tools">
+            <h3><i class="fas fa-magic"></i> Quick Tools:</h3>
+            <div class="tools-grid">
+                <button class="tool-btn" onclick="explainConcept()">
+                    <i class="fas fa-lightbulb"></i> Explain Concept
+                </button>
+                <button class="tool-btn" onclick="generateQuiz()">
+                    <i class="fas fa-question-circle"></i> Generate Quiz
+                </button>
+                <button class="tool-btn" onclick="getStudyTips()">
+                    <i class="fas fa-book"></i> Study Tips
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+        const chatContainer = document.getElementById('chatContainer');
+        const questionInput = document.getElementById('questionInput');
+        const loadingElement = document.getElementById('loading');
+        const errorElement = document.getElementById('error');
+
+        // Smart responses
+        const responses = {
+            "hi": "Hello! 👋 I'm AI Study Buddy. Ask me about programming or AI!",
+            "hello": "Hi there! 😊 How can I help you learn today?",
+            "what is ai": "🤖 **AI (Artificial Intelligence)** is machines that can think and learn like humans. It's used in many applications today!",
+            "what is github": "🐙 **GitHub** is a platform for storing code and collaborating with others using Git.",
+            "what is git": "**Git** tracks changes in your code. Essential for team projects!",
+            "what is docker": "🐳 **Docker** packages apps so they run the same everywhere.",
+            "what is this project": "This is **AI Study Buddy** - my AI class project! Built with Flask and JavaScript.",
+            "default": "I'm AI Study Buddy! 🤖 Ask me about:\n• AI and Machine Learning\n• GitHub and Git\n• Docker\n• Programming"
+        };
+
+        // Welcome message
+        window.onload = function() {
+            addMessage('ai', 'AI Study Buddy', 'Hello! Ask me anything about programming or AI. Try "What is AI?"');
+        };
+
+        // Add message to chat
+        function addMessage(sender, name, text) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}-message`;
+            messageDiv.innerHTML = `<strong>${name}:</strong> ${text}`;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Show/hide loading
+        function showLoading(show) {
+            loadingElement.style.display = show ? 'block' : 'none';
+        }
+
+        // Show error
+        function showError(message) {
+            errorElement.textContent = message;
+            errorElement.style.display = 'block';
+            setTimeout(() => {
+                errorElement.style.display = 'none';
+            }, 3000);
+        }
+
+        // Ask question
+        function askQuestion() {
+            const question = questionInput.value.trim().toLowerCase();
+            
+            if (!question) {
+                showError('Please enter a question');
+                return;
+            }
+            
+            // Show user question
+            addMessage('user', 'You', questionInput.value);
+            questionInput.value = '';
+            showLoading(true);
+            
+            // Find answer
+            let answer = responses.default;
+            
+            if (question.includes('hi') || question.includes('hello')) {
+                answer = responses.hi;
+            }
+            else if (question.includes('what is ai') || question.includes('artificial intelligence')) {
+                answer = responses["what is ai"];
+            }
+            else if (question.includes('github')) {
+                answer = responses["what is github"];
+            }
+            else if (question.includes('git') && !question.includes('github')) {
+                answer = responses["what is git"];
+            }
+            else if (question.includes('docker')) {
+                answer = responses["what is docker"];
+            }
+            else if (question.includes('project')) {
+                answer = responses["what is this project"];
+            }
+            
+            // Show answer
+            setTimeout(() => {
+                addMessage('ai', 'AI Study Buddy', answer);
+                showLoading(false);
+            }, 800);
+        }
+
+        // Explain concept
+        function explainConcept() {
+            const concept = prompt('What concept to explain? (e.g., "git", "docker", "ai")');
+            if (!concept) return;
+            
+            addMessage('user', 'You', `Explain: ${concept}`);
+            showLoading(true);
+            
+            setTimeout(() => {
+                let explanation = `${concept} is an important concept in computer science.`;
+                
+                if (concept.toLowerCase().includes('git')) {
+                    explanation = "**Git** is a version control system. It tracks code changes and helps teams work together.";
+                }
+                else if (concept.toLowerCase().includes('docker')) {
+                    explanation = "**Docker** uses containers to package apps. This solves 'works on my machine' problems.";
+                }
+                else if (concept.toLowerCase().includes('ai')) {
+                    explanation = "**AI** includes machine learning and neural networks. These help computers learn from data.";
+                }
+                
+                addMessage('ai', 'AI Study Buddy', explanation);
+                showLoading(false);
+            }, 800);
+        }
+
+        // Generate quiz
+        function generateQuiz() {
+            const topic = prompt('Quiz topic? (e.g., "AI", "GitHub", "Programming")');
+            if (!topic) return;
+            
+            addMessage('user', 'You', `Quiz about: ${topic}`);
+            showLoading(true);
+            
+            setTimeout(() => {
+                const quiz = `📝 **Quiz: ${topic}**\n\n1. What is ${topic}?\n   A. A technology\n   B. A tool\n   C. A concept\n   D. All above\n\n✅ Answer: D\n\n2. Why learn ${topic}?\n   A. Useful skill\n   B. Important for projects\n   C. Both A and B\n\n✅ Answer: C`;
+                
+                addMessage('ai', 'AI Study Buddy', quiz);
+                showLoading(false);
+            }, 800);
+        }
+
+        // Study tips
+        function getStudyTips() {
+            addMessage('user', 'You', 'Study tips please');
+            showLoading(true);
+            
+            setTimeout(() => {
+                const tips = "📚 **Study Tips:**\n1. Study regularly\n2. Take breaks\n3. Practice coding\n4. Ask questions\n5. Build projects";
+                addMessage('ai', 'AI Study Buddy', tips);
+                showLoading(false);
+            }, 600);
+        }
+
+        // Make functions global
+        window.explainConcept = explainConcept;
+        window.generateQuiz = generateQuiz;
+        window.getStudyTips = getStudyTips;
+        window.askQuestion = askQuestion;
+    </script>
+</body>
+</html>
